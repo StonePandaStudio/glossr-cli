@@ -1,0 +1,4 @@
+dist/
+node_modules/
+.glossr-cache
+glossr.config.json
