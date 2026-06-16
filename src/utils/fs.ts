@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync, accessSync, existsSync, constants } from 'fs';
 import { dirname, resolve, relative } from 'path';
 
 function validatePathInBounds(filePath: string, basePath: string): void {
@@ -12,13 +12,19 @@ function validatePathInBounds(filePath: string, basePath: string): void {
 }
 
 export function validateOutputPath(filePath: string): void {
-  const abs = resolve(filePath);
-  const dir = dirname(abs);
+  const targetDir = dirname(resolve(filePath));
+  // Walk up to the nearest existing ancestor to check writability without creating dirs
+  let dir = targetDir;
+  while (!existsSync(dir)) {
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
   try {
-    mkdirSync(dir, { recursive: true });
+    accessSync(dir, constants.W_OK);
   } catch (err) {
     throw new Error(
-      `cannot write to output directory: ${dir} (${err instanceof Error ? err.message : String(err)})`
+      `cannot write to output directory: ${targetDir} (${err instanceof Error ? err.message : String(err)})`
     );
   }
 }

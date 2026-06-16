@@ -15,28 +15,27 @@ describe('fs utilities', () => {
   });
 
   describe('validateOutputPath', () => {
-    it('validateOutputPath: creates parent directory and returns void on success', () => {
+    it('validateOutputPath: returns void without creating directories when ancestor is writable', () => {
       const outputPath = join(tmpDir, 'new-subdir', 'file.json');
       expect(() => validateOutputPath(outputPath)).not.toThrow();
-      expect(existsSync(join(tmpDir, 'new-subdir'))).toBe(true);
+      expect(existsSync(join(tmpDir, 'new-subdir'))).toBe(false);
     });
 
-    it('validateOutputPath: throws "cannot write to output directory" when mkdir fails', () => {
+    it('validateOutputPath: throws "cannot write to output directory" when directory is not writable', () => {
       const outputPath = join(tmpDir, 'test.json');
       const fs = require('fs');
-      const originalMkdirSync = fs.mkdirSync;
+      const originalAccessSync = fs.accessSync;
 
-      fs.mkdirSync = jest.fn(() => {
+      fs.accessSync = jest.fn(() => {
         throw new Error('EACCES: permission denied');
       });
 
       try {
-        expect(() => validateOutputPath(outputPath)).toThrow();
         const thrown = expect(() => validateOutputPath(outputPath));
         thrown.toThrow(/cannot write to output directory/);
         thrown.toThrow(/EACCES/);
       } finally {
-        fs.mkdirSync = originalMkdirSync;
+        fs.accessSync = originalAccessSync;
       }
     });
   });

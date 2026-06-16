@@ -553,10 +553,9 @@ describe('pull command', () => {
     const mockStderr = jest.spyOn(process.stderr, 'write').mockImplementation();
     const mockFetch = jest.spyOn(global, 'fetch');
 
-    // Mock mkdirSync to throw an error for this test
     const fs = require('fs');
-    const originalMkdirSync = fs.mkdirSync;
-    fs.mkdirSync = jest.fn(() => {
+    const originalAccessSync = fs.accessSync;
+    fs.accessSync = jest.fn(() => {
       throw new Error('EACCES: permission denied');
     });
 
@@ -567,7 +566,7 @@ describe('pull command', () => {
       // expected
     }
 
-    fs.mkdirSync = originalMkdirSync;
+    fs.accessSync = originalAccessSync;
 
     expect(mockExit).toHaveBeenCalledWith(1);
     expect(mockStderr).toHaveBeenCalledWith(
@@ -688,10 +687,9 @@ describe('pull command', () => {
     const mockStderr = jest.spyOn(process.stderr, 'write').mockImplementation();
     const mockFetch = jest.spyOn(global, 'fetch');
 
-    // Mock mkdirSync to throw an error for this test
     const fs = require('fs');
-    const originalMkdirSync = fs.mkdirSync;
-    fs.mkdirSync = jest.fn(() => {
+    const originalAccessSync = fs.accessSync;
+    fs.accessSync = jest.fn(() => {
       throw new Error('EACCES: permission denied');
     });
 
@@ -713,7 +711,7 @@ describe('pull command', () => {
       // expected
     }
 
-    fs.mkdirSync = originalMkdirSync;
+    fs.accessSync = originalAccessSync;
 
     expect(mockExit).toHaveBeenCalledWith(1);
     expect(mockStderr).toHaveBeenCalledWith(
@@ -1264,8 +1262,8 @@ describe('pull command', () => {
     writeFileSync(configPath, JSON.stringify(config), 'utf-8');
 
     const fs = require('fs');
-    const originalMkdirSync = fs.mkdirSync;
-    fs.mkdirSync = jest.fn(() => {
+    const originalAccessSync = fs.accessSync;
+    fs.accessSync = jest.fn(() => {
       throw new Error('EACCES: permission denied');
     });
 
@@ -1283,7 +1281,7 @@ describe('pull command', () => {
       // expected
     }
 
-    fs.mkdirSync = originalMkdirSync;
+    fs.accessSync = originalAccessSync;
 
     expect(mockExit).toHaveBeenCalledWith(1);
     expect(mockFetch).not.toHaveBeenCalled();
@@ -1311,14 +1309,14 @@ describe('pull command', () => {
     writeFileSync(configPath, JSON.stringify(config), 'utf-8');
 
     const fs = require('fs');
-    const originalMkdirSync = fs.mkdirSync;
+    const originalAccessSync = fs.accessSync;
     let callCount = 0;
-    fs.mkdirSync = jest.fn((...args: unknown[]) => {
+    fs.accessSync = jest.fn((...args: unknown[]) => {
       callCount++;
       if (callCount > 1) {
         throw new Error('EACCES: permission denied');
       }
-      return originalMkdirSync(...args);
+      return originalAccessSync(...args);
     });
 
     const mockExit = jest
@@ -1335,7 +1333,7 @@ describe('pull command', () => {
       // expected
     }
 
-    fs.mkdirSync = originalMkdirSync;
+    fs.accessSync = originalAccessSync;
 
     expect(mockExit).toHaveBeenCalledWith(1);
     expect(mockFetch).not.toHaveBeenCalled();
