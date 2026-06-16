@@ -1,4 +1,4 @@
-import { PullEntrySchema, GlossrConfigSchema } from './schema';
+import { PullEntrySchema, GlossrConfigSchema } from '../../src/config/schema';
 
 describe('PullEntrySchema', () => {
   it('accepts valid entry with slug', () => {
