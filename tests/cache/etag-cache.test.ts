@@ -1,7 +1,7 @@
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { writeFileSync, mkdirSync } from 'fs';
-import { ETagCache } from './etag-cache';
+import { ETagCache } from '../../src/cache/etag-cache';
 
 describe('ETagCache', () => {
   let testDir: string;

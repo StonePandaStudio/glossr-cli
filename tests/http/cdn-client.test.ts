@@ -1,4 +1,4 @@
-import { fetchEndpoint } from './cdn-client';
+import { fetchEndpoint } from '../../src/http/cdn-client';
 
 function mockFetchResponse(
   status: number,

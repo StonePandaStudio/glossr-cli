@@ -3,7 +3,7 @@ import { dirname, resolve } from 'path';
 import { loadConfig, resolveEnvVar } from '../config/loader';
 import { fetchEndpoint } from '../http/cdn-client';
 import { ETagCache } from '../cache/etag-cache';
-import { writeOutput } from '../utils/fs';
+import { writeOutput, validateOutputPath } from '../utils/fs';
 
 function resolveUrl(slug: string, baseUrl: string): string {
   return `${baseUrl}/cdn/${slug}`;
@@ -23,6 +23,7 @@ export function registerPullCommand(program: Command): void {
       'API base URL (inline mode with --slug)',
       'https://api.glossr.tech/api/v1'
     )
+    .option('--dry-run', 'Validate and preview without writing files')
     .action(async (options) => {
       try {
         const isInline = options.slug !== undefined || options.url !== undefined;
@@ -38,7 +39,7 @@ export function registerPullCommand(program: Command): void {
         if (isInline) {
           await runInline(options);
         } else {
-          await runConfig(options.config);
+          await runConfig(options.config, options.dryRun);
         }
       } catch (err) {
         process.stderr.write(
@@ -49,9 +50,20 @@ export function registerPullCommand(program: Command): void {
     });
 }
 
-async function runConfig(configPath: string): Promise<void> {
+async function runConfig(configPath: string, isDryRun: boolean = false): Promise<void> {
   const config = loadConfig(configPath);
   const configDir = dirname(resolve(configPath));
+
+  // Validate all output paths before making any HTTP requests
+  for (const entry of config.pulls) {
+    const outputPath = resolve(configDir, entry.output);
+    try {
+      validateOutputPath(outputPath);
+    } catch (err) {
+      throw err;
+    }
+  }
+
   const cache = new ETagCache(configDir);
   cache.load();
 
@@ -69,9 +81,11 @@ async function runConfig(configPath: string): Promise<void> {
         cache.get(resolvedUrl)
       );
       if (result.status === 'ok') {
-        writeOutput(outputPath, result.body, configDir);
+        if (!isDryRun) {
+          writeOutput(outputPath, result.body, configDir);
+        }
         if (result.etag) cache.set(resolvedUrl, result.etag);
-        process.stdout.write(`pulled: ${entry.output}\n`);
+        process.stdout.write(`${isDryRun ? 'would pull' : 'pulled'}: ${entry.output}\n`);
       } else {
         process.stdout.write(`up to date: ${entry.output}\n`);
       }
@@ -83,12 +97,14 @@ async function runConfig(configPath: string): Promise<void> {
     }
   }
 
-  try {
-    cache.save();
-  } catch (err) {
-    throw new Error(
-      `failed to save cache: ${err instanceof Error ? err.message : String(err)}`
-    );
+  if (!isDryRun) {
+    try {
+      cache.save();
+    } catch (err) {
+      throw new Error(
+        `failed to save cache: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
   }
 
   if (failures > 0) process.exit(2);
@@ -100,6 +116,7 @@ async function runInline(options: {
   key?: string;
   out?: string;
   baseUrl: string;
+  dryRun?: boolean;
 }): Promise<void> {
   const hasSlug = typeof options.slug === 'string' && options.slug !== '';
   const hasUrl = typeof options.url === 'string' && options.url !== '';
@@ -118,6 +135,10 @@ async function runInline(options: {
     : resolveUrl(options.slug as string, options.baseUrl);
   const resolvedKey = resolveEnvVar(options.key, '--key');
   const outputPath = resolve(process.cwd(), options.out);
+  const isDryRun = options.dryRun === true;
+
+  // Validate output path before making HTTP request
+  validateOutputPath(outputPath);
 
   const cacheDir = process.cwd();
   const cache = new ETagCache(cacheDir);
@@ -130,18 +151,22 @@ async function runInline(options: {
   );
 
   if (result.status === 'ok') {
-    writeOutput(outputPath, result.body, process.cwd());
+    if (!isDryRun) {
+      writeOutput(outputPath, result.body, process.cwd());
+    }
     if (result.etag) cache.set(resolvedUrl, result.etag);
-    process.stdout.write(`pulled: ${options.out}\n`);
+    process.stdout.write(`${isDryRun ? 'would pull' : 'pulled'}: ${options.out}\n`);
   } else {
     process.stdout.write(`up to date: ${options.out}\n`);
   }
 
-  try {
-    cache.save();
-  } catch (err) {
-    throw new Error(
-      `failed to save cache: ${err instanceof Error ? err.message : String(err)}`
-    );
+  if (!isDryRun) {
+    try {
+      cache.save();
+    } catch (err) {
+      throw new Error(
+        `failed to save cache: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
   }
 }

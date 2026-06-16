@@ -1,7 +1,7 @@
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { writeFileSync, mkdirSync } from 'fs';
-import { loadConfig, resolveEnvVar } from './loader';
+import { loadConfig, resolveEnvVar } from '../../src/config/loader';
 
 describe('resolveEnvVar', () => {
   const originalEnv = process.env;
