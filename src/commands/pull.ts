@@ -24,6 +24,7 @@ export function registerPullCommand(program: Command): void {
       'https://api.glossr.tech/api/v1'
     )
     .option('--dry-run', 'Validate and preview without writing files')
+    .option('--no-cache', 'Always fetch fresh — skip sending If-None-Match header')
     .action(async (options) => {
       try {
         const isInline = options.slug !== undefined || options.url !== undefined;
@@ -39,7 +40,7 @@ export function registerPullCommand(program: Command): void {
         if (isInline) {
           await runInline(options);
         } else {
-          await runConfig(options.config, options.dryRun);
+          await runConfig(options.config, options.dryRun, options.cache === false);
         }
       } catch (err) {
         process.stderr.write(
@@ -50,7 +51,7 @@ export function registerPullCommand(program: Command): void {
     });
 }
 
-async function runConfig(configPath: string, isDryRun: boolean = false): Promise<void> {
+async function runConfig(configPath: string, isDryRun: boolean = false, isNoCache: boolean = false): Promise<void> {
   const config = loadConfig(configPath);
   const configDir = dirname(resolve(configPath));
 
@@ -78,7 +79,7 @@ async function runConfig(configPath: string, isDryRun: boolean = false): Promise
       const result = await fetchEndpoint(
         resolvedUrl,
         entry.key,
-        cache.get(resolvedUrl)
+        isNoCache ? undefined : cache.get(resolvedUrl)
       );
       if (result.status === 'ok') {
         if (!isDryRun) {
@@ -117,6 +118,7 @@ async function runInline(options: {
   out?: string;
   baseUrl: string;
   dryRun?: boolean;
+  cache?: boolean;
 }): Promise<void> {
   const hasSlug = typeof options.slug === 'string' && options.slug !== '';
   const hasUrl = typeof options.url === 'string' && options.url !== '';
@@ -144,10 +146,11 @@ async function runInline(options: {
   const cache = new ETagCache(cacheDir);
   cache.load();
 
+  const isNoCache = options.cache === false;
   const result = await fetchEndpoint(
     resolvedUrl,
     resolvedKey,
-    cache.get(resolvedUrl)
+    isNoCache ? undefined : cache.get(resolvedUrl)
   );
 
   if (result.status === 'ok') {
