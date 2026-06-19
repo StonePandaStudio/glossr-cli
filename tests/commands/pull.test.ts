@@ -1428,4 +1428,545 @@ describe('pull command', () => {
     expect(mockExit).toHaveBeenCalledWith(1);
     expect(mockStderr).toHaveBeenCalledWith(expect.stringContaining('symbolic link'));
   });
+
+  // ===== no-cache mode (config) =====
+
+  it('no-cache mode (config): does not send If-None-Match when cache has a stored ETag', async () => {
+    mockFetchResponse(200, '{"en":"value"}', { ETag: '"new-etag"' });
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    // Pre-seed cache with existing ETag
+    const cacheDir = testDir;
+    const cacheContent = {
+      'https://api.glossr.tech/api/v1/cdn/acme/web-en': '"etag-cached"',
+    };
+    writeFileSync(join(cacheDir, '.glossr-cache'), JSON.stringify(cacheContent), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
+    expect(fetchCall[1].headers['If-None-Match']).toBeUndefined();
+  });
+
+  it('no-cache mode (config): ETag is still written to .glossr-cache after 200', async () => {
+    mockFetchResponse(200, '{"en":"value"}', { ETag: '"new-etag"' });
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const cacheFile = join(testDir, '.glossr-cache');
+    const { existsSync } = require('fs');
+    expect(existsSync(cacheFile)).toBe(true);
+    const cacheContent = JSON.parse(readFileSync(cacheFile, 'utf-8'));
+    const resolvedUrl = 'https://api.glossr.tech/api/v1/cdn/acme/web-en';
+    expect(cacheContent[resolvedUrl]).toBe('"new-etag"');
+  });
+
+  it('no-cache mode (config): output file is written after 200', async () => {
+    mockFetchResponse(200, '{"en":"value"}', { ETag: '"etag"' });
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const outputPath = join(testDir, 'i18n', 'en.json');
+    expect(readFileSync(outputPath, 'utf-8')).toBe('{"en":"value"}');
+  });
+
+  it('no-cache mode (config): If-None-Match omitted even when cache file exists with an ETag (multi-entry)', async () => {
+    mockFetchResponse(200, '{"en":"value"}', { ETag: '"etag-en"' });
+    mockFetchResponse(200, '{"pl":"wartość"}', { ETag: '"etag-pl"' });
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      baseUrl: 'https://api.example.com/api/v1',
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+        {
+          slug: 'acme/web-pl',
+          key: 'key-pl',
+          output: 'i18n/pl.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    // Pre-seed cache with existing ETags for both endpoints
+    const cacheContent = {
+      'https://api.example.com/api/v1/cdn/acme/web-en': '"cached-etag-en"',
+      'https://api.example.com/api/v1/cdn/acme/web-pl': '"cached-etag-pl"',
+    };
+    writeFileSync(join(testDir, '.glossr-cache'), JSON.stringify(cacheContent), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const fetchCalls = (global.fetch as jest.Mock).mock.calls;
+    expect(fetchCalls[0][1].headers['If-None-Match']).toBeUndefined();
+    expect(fetchCalls[1][1].headers['If-None-Match']).toBeUndefined();
+  });
+
+  it('no-cache mode (config): 304 response logs "up to date" without error', async () => {
+    mockFetchResponse(304);
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+    const mockStdout = jest.spyOn(process.stdout, 'write').mockImplementation();
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    expect(mockStdout).toHaveBeenCalledWith(expect.stringContaining('up to date'));
+  });
+
+  it('no-cache mode (config): succeeds on cold cache (no .glossr-cache file)', async () => {
+    mockFetchResponse(200, '{"en":"value"}', { ETag: '"etag"' });
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const outputPath = join(testDir, 'i18n', 'en.json');
+    expect(readFileSync(outputPath, 'utf-8')).toBe('{"en":"value"}');
+  });
+
+  it('no-cache mode (config): empty ETag in 200 response is not stored in cache', async () => {
+    mockFetchResponse(200, '{"en":"value"}', {}); // No ETag header
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const cacheFile = join(testDir, '.glossr-cache');
+    const { existsSync } = require('fs');
+    expect(existsSync(cacheFile)).toBe(true);
+    const cacheContent = JSON.parse(readFileSync(cacheFile, 'utf-8'));
+    const resolvedUrl = 'https://api.glossr.tech/api/v1/cdn/acme/web-en';
+    expect(cacheContent[resolvedUrl]).toBeUndefined();
+  });
+
+  // ===== no-cache mode (inline) =====
+
+  it('no-cache mode (inline): does not send If-None-Match when cache has a stored ETag', async () => {
+    mockFetchResponse(200, '{"data":"v"}', { ETag: '"etag"' });
+
+    const outPath = join(testDir, 'output.json');
+    const { ETagCache } = require('../../src/cache/etag-cache');
+    const mockGet = jest.spyOn(ETagCache.prototype, 'get').mockReturnValue('"etag-cached"');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync([
+      'node',
+      'glossr',
+      'pull',
+      '--slug',
+      'acme/en',
+      '--key',
+      'key',
+      '--out',
+      outPath,
+      '--no-cache',
+    ]);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
+    expect(fetchCall[1].headers['If-None-Match']).toBeUndefined();
+  });
+
+  it('no-cache mode (inline): ETagCache.prototype.save is called after 200', async () => {
+    mockFetchResponse(200, '{"data":"v"}', { ETag: '"etag"' });
+
+    const outPath = join(testDir, 'output.json');
+    const { ETagCache } = require('../../src/cache/etag-cache');
+    const mockSave = jest.spyOn(ETagCache.prototype, 'save');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync([
+      'node',
+      'glossr',
+      'pull',
+      '--slug',
+      'acme/en',
+      '--key',
+      'key',
+      '--out',
+      outPath,
+      '--no-cache',
+    ]);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('no-cache mode (inline): output file is written after 200', async () => {
+    mockFetchResponse(200, '{"data":"v"}', { ETag: '"etag"' });
+
+    const outPath = join(testDir, 'output.json');
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync([
+      'node',
+      'glossr',
+      'pull',
+      '--slug',
+      'acme/en',
+      '--key',
+      'key',
+      '--out',
+      outPath,
+      '--no-cache',
+    ]);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    expect(readFileSync(outPath, 'utf-8')).toBe('{"data":"v"}');
+  });
+
+  // ===== no-cache + dry-run (config) =====
+
+  it('no-cache + dry-run (config): does not send If-None-Match and does not write files or cache', async () => {
+    mockFetchResponse(200, '{"en":"value"}', { ETag: '"new-etag"' });
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    // Pre-seed cache with existing ETag
+    const cacheContent = {
+      'https://api.glossr.tech/api/v1/cdn/acme/web-en': '"old-etag"',
+    };
+    writeFileSync(join(testDir, '.glossr-cache'), JSON.stringify(cacheContent), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache', '--dry-run']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
+    expect(fetchCall[1].headers['If-None-Match']).toBeUndefined();
+
+    // Output file should not be written
+    const outputPath = join(testDir, 'i18n', 'en.json');
+    const { existsSync } = require('fs');
+    expect(existsSync(outputPath)).toBe(false);
+
+    // Cache should not be updated (old ETag remains)
+    const cacheFile = join(testDir, '.glossr-cache');
+    const updatedCache = JSON.parse(readFileSync(cacheFile, 'utf-8'));
+    const resolvedUrl = 'https://api.glossr.tech/api/v1/cdn/acme/web-en';
+    expect(updatedCache[resolvedUrl]).toBe('"old-etag"');
+  });
+
+  it('no-cache + dry-run (config): stdout says "would pull"', async () => {
+    mockFetchResponse(200, '{"en":"value"}', { ETag: '"etag"' });
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+    const mockStdout = jest.spyOn(process.stdout, 'write').mockImplementation();
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath, '--no-cache', '--dry-run']);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    expect(mockStdout).toHaveBeenCalledWith(expect.stringContaining('would pull'));
+  });
+
+  // ===== no-cache + dry-run (inline) =====
+
+  it('no-cache + dry-run (inline): does not send If-None-Match', async () => {
+    mockFetchResponse(200, '{"data":"v"}', { ETag: '"etag"' });
+
+    const outPath = join(testDir, 'output.json');
+    const { ETagCache } = require('../../src/cache/etag-cache');
+    const mockGet = jest.spyOn(ETagCache.prototype, 'get').mockReturnValue('"etag-cached"');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync([
+      'node',
+      'glossr',
+      'pull',
+      '--slug',
+      'acme/en',
+      '--key',
+      'key',
+      '--out',
+      outPath,
+      '--no-cache',
+      '--dry-run',
+    ]);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
+    expect(fetchCall[1].headers['If-None-Match']).toBeUndefined();
+  });
+
+  it('no-cache + dry-run (inline): output file is not written and ETagCache.prototype.save is not called', async () => {
+    mockFetchResponse(200, '{"data":"v"}', { ETag: '"etag"' });
+
+    const outPath = join(testDir, 'output.json');
+    const { ETagCache } = require('../../src/cache/etag-cache');
+    const mockSave = jest.spyOn(ETagCache.prototype, 'save');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync([
+      'node',
+      'glossr',
+      'pull',
+      '--slug',
+      'acme/en',
+      '--key',
+      'key',
+      '--out',
+      outPath,
+      '--no-cache',
+      '--dry-run',
+    ]);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const { existsSync } = require('fs');
+    expect(existsSync(outPath)).toBe(false);
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  // ===== regression =====
+
+  it('regression: normal pull (no --no-cache) sends If-None-Match when cache has stored ETag', async () => {
+    mockFetchResponse(304);
+
+    const configPath = join(testDir, 'glossr.config.json');
+    const outDir = join(testDir, 'i18n');
+    mkdirSync(outDir, { recursive: true });
+
+    const config = {
+      pulls: [
+        {
+          slug: 'acme/web-en',
+          key: 'key-en',
+          output: 'i18n/en.json',
+        },
+      ],
+    };
+    writeFileSync(configPath, JSON.stringify(config), 'utf-8');
+
+    // Pre-seed cache with existing ETag
+    const cacheContent = {
+      'https://api.glossr.tech/api/v1/cdn/acme/web-en': '"etag-cached"',
+    };
+    writeFileSync(join(testDir, '.glossr-cache'), JSON.stringify(cacheContent), 'utf-8');
+
+    const mockExit = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {
+        throw new Error('exit');
+      }) as unknown as (code?: string | number | null | undefined) => never);
+
+    const program = createProgram();
+    await program.parseAsync(['node', 'glossr', 'pull', '-c', configPath]);
+
+    expect(mockExit).not.toHaveBeenCalled();
+    const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
+    expect(fetchCall[1].headers['If-None-Match']).toBe('"etag-cached"');
+  });
 });
