@@ -29,8 +29,10 @@ export function validateOutputPath(filePath: string): void {
   }
 }
 
-export function writeOutput(filePath: string, content: string, basePath: string = process.cwd()): void {
-  validatePathInBounds(filePath, basePath);
+export function writeOutput(filePath: string, content: string, basePath?: string): void {
+  if (basePath !== undefined) {
+    validatePathInBounds(filePath, basePath);
+  }
   const abs = resolve(filePath);
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, content, 'utf-8');
