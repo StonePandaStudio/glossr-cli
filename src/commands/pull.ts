@@ -155,7 +155,7 @@ async function runInline(options: {
 
   if (result.status === 'ok') {
     if (!isDryRun) {
-      writeOutput(outputPath, result.body, process.cwd());
+      writeOutput(outputPath, result.body);
     }
     if (result.etag) cache.set(resolvedUrl, result.etag);
     process.stdout.write(`${isDryRun ? 'would pull' : 'pulled'}: ${options.out}\n`);
