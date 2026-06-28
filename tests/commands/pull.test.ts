@@ -1970,3 +1970,128 @@ describe('pull command', () => {
     expect(fetchCall[1].headers['If-None-Match']).toBe('"etag-cached"');
   });
 });
+
+describe('pull command help text', () => {
+  function getPullHelpText(): string {
+    const program = new Command();
+    registerPullCommand(program);
+    const pullCmd = program.commands.find(c => c.name() === 'pull')!;
+    return pullCmd.helpInformation();
+  }
+
+  it('--config option description mentions config mode', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toContain('config mode');
+  });
+
+  it('--slug option description mentions inline mode and mutual exclusivity with --url', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toContain('inline mode');
+    expect(helpText).toMatch(/mutually\s+exclusive\s+with\s+--url/);
+  });
+
+  it('--url option description mentions inline mode and mutual exclusivity with --slug', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toContain('inline mode');
+    expect(helpText).toMatch(/mutually\s+exclusive\s+with\s+--slug/);
+  });
+
+  it('--key option description mentions $VAR', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toContain('$VAR');
+  });
+
+  it('--out option description mentions relative to cwd', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toMatch(/relative\s+to\s+cwd/);
+  });
+
+  it('--base-url option description mentions slug resolution and that it is ignored when --url is set', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toContain('slug resolution');
+    expect(helpText).toMatch(/ignored\s+when\s+--url\s+is\s+set/);
+  });
+
+  it('--dry-run option description mentions no writes and no cache', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toMatch(/without\s+writing\s+files/);
+    expect(helpText).toContain('ETag cache');
+  });
+
+  it('--no-cache option description mentions omitting If-None-Match', () => {
+    const helpText = getPullHelpText();
+    expect(helpText).toContain('If-None-Match');
+  });
+
+  it('examples block is present in help output', () => {
+    const program = new Command();
+    registerPullCommand(program);
+    const pullCmd = program.commands.find(c => c.name() === 'pull')!;
+
+    const helpOutput: string[] = [];
+    jest.spyOn(process.stdout, 'write').mockImplementation((msg) => {
+      helpOutput.push(String(msg));
+      return true;
+    });
+    jest.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+
+    try {
+      pullCmd.help();
+    } catch {
+      // expected
+    }
+
+    jest.restoreAllMocks();
+    expect(helpOutput.join('')).toContain('Examples:');
+  });
+
+  it('examples block contains glossr pull --dry-run example', () => {
+    const program = new Command();
+    registerPullCommand(program);
+    const pullCmd = program.commands.find(c => c.name() === 'pull')!;
+
+    const helpOutput: string[] = [];
+    jest.spyOn(process.stdout, 'write').mockImplementation((msg) => {
+      helpOutput.push(String(msg));
+      return true;
+    });
+    jest.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+
+    try {
+      pullCmd.help();
+    } catch {
+      // expected
+    }
+
+    jest.restoreAllMocks();
+    expect(helpOutput.join('')).toContain('--dry-run');
+  });
+
+  it('examples block contains glossr pull --no-cache example', () => {
+    const program = new Command();
+    registerPullCommand(program);
+    const pullCmd = program.commands.find(c => c.name() === 'pull')!;
+
+    const helpOutput: string[] = [];
+    jest.spyOn(process.stdout, 'write').mockImplementation((msg) => {
+      helpOutput.push(String(msg));
+      return true;
+    });
+    jest.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+
+    try {
+      pullCmd.help();
+    } catch {
+      // expected
+    }
+
+    jest.restoreAllMocks();
+    expect(helpOutput.join('')).toContain('--no-cache');
+  });
+});

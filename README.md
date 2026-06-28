@@ -5,9 +5,9 @@ CLI tool for fetching translations from [Glossr](https://glossr.tech) CDN endpoi
 ## Install
 
 ```bash
-npm install -g glossr
+npm install -g @punxnotdead/glossr
 # or use without installing
-npx glossr <command>
+npx @punxnotdead/glossr <command>
 ```
 
 ## Quick Start
@@ -56,6 +56,8 @@ glossr pull --slug acme/web-app-en --key $GLOSSR_API_KEY --out src/assets/i18n/e
 - **Flexible endpoint addressing** — supports both human-readable slugs and UUID config IDs
 - **Config-optional** — use a config file for multiple pulls or CLI flags for single pulls
 - **Auto directory creation** — output directories created automatically if they don't exist
+- **Dry-run mode** — preview what would be pulled without writing files or updating cache (use `--dry-run`)
+- **Force-fresh mode** — bypass ETag caching to always fetch the latest version (use `--no-cache`)
 
 ## Command Reference
 
@@ -94,10 +96,32 @@ glossr pull --url <url> --key <key> --out <path>
 - Cannot combine `--config` with `--slug` or `--url`
 - Env vars like `$GLOSSR_KEY` are resolved at runtime
 
+#### Dry-Run Mode
+
+Preview what would be pulled without writing files or updating the cache:
+
+```bash
+glossr pull --dry-run
+glossr pull --slug acme/web-en --key $KEY --out en.json --dry-run
+```
+
+Validates config, checks endpoints, and prints `would pull: <path>` or `up to date: <path>` for each entry — but never writes files or saves ETags. Use in CI to validate config without side effects.
+
+#### No-Cache Mode
+
+Force fresh downloads by skipping the ETag cache:
+
+```bash
+glossr pull --no-cache
+glossr pull --slug acme/web-en --key $KEY --out en.json --no-cache
+```
+
+Omits the `If-None-Match` header, so the server always returns a full 200 response (never 304). The returned ETag is still saved for future runs. Combine with `--dry-run` to preview without writing.
+
 ## CI/CD Usage
 
 ```bash
-GLOSSR_API_KEY=your-key npx glossr pull --config glossr.config.json
+GLOSSR_API_KEY=your-key npx @punxnotdead/glossr pull --config glossr.config.json
 ```
 
 ## Requirements
