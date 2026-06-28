@@ -13,18 +13,30 @@ export function registerPullCommand(program: Command): void {
   program
     .command('pull')
     .description('Fetch translation files from Glossr CDN endpoints')
-    .option('-c, --config <path>', 'Path to config file', 'glossr.config.json')
-    .option('--slug <slug>', 'CDN slug (inline mode)')
-    .option('--url <url>', 'Full CDN URL (inline mode)')
-    .option('--key <key>', 'API key (inline mode)')
-    .option('--out <path>', 'Output file path (inline mode)')
+    .option('-c, --config <path>', 'Path to glossr.config.json (config mode)', 'glossr.config.json')
+    .option('--slug <slug>', 'CDN slug, e.g. acme/web-en or a UUID (inline mode; mutually exclusive with --url)')
+    .option('--url <url>', 'Full CDN endpoint URL used as-is (inline mode; mutually exclusive with --slug)')
+    .option('--key <key>', 'API key, required in inline mode (supports $VAR / ${VAR} interpolation)')
+    .option('--out <path>', 'Output file path, required in inline mode (relative to cwd)')
     .option(
       '--base-url <url>',
-      'API base URL (inline mode with --slug)',
+      'API base URL for slug resolution (inline mode; ignored when --url is set)',
       'https://api.glossr.tech/api/v1'
     )
-    .option('--dry-run', 'Validate and preview without writing files')
-    .option('--no-cache', 'Always fetch fresh — skip sending If-None-Match header')
+    .option('--dry-run', 'Validate and preview without writing files or saving the ETag cache')
+    .option('--no-cache', 'Always fetch fresh — omit If-None-Match (ETag still saved after a 200)')
+    .addHelpText(
+      'after',
+      `
+Examples:
+  glossr pull                                             # all entries in glossr.config.json
+  glossr pull -c ./config/glossr.config.json             # custom config path
+  glossr pull --slug acme/web-en --key $KEY --out en.json # inline, by slug
+  glossr pull --url https://api.glossr.tech/api/v1/cdn/acme/web-en --key $KEY --out en.json
+  glossr pull --dry-run                                   # preview, no writes
+  glossr pull --no-cache                                  # force fresh fetch
+`
+    )
     .action(async (options) => {
       try {
         const isInline = options.slug !== undefined || options.url !== undefined;

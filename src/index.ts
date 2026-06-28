@@ -1,12 +1,13 @@
 import { Command } from 'commander';
 import { registerPullCommand } from './commands/pull';
+import pkg from '../package.json';
 
 const program = new Command();
 
 program
   .name('glossr')
-  .description('Glossr CLI — fetch translation files from CDN endpoints')
-  .version('0.1.0');
+  .description('Glossr CLI — fetch translation files from Glossr CDN endpoints')
+  .version(pkg.version);
 
 registerPullCommand(program);
 
