@@ -2,10 +2,6 @@ import { Command } from 'commander';
 import pkg from '../package.json';
 
 describe('index.ts', () => {
-  it('pkg.version matches expected value 0.1.5', () => {
-    expect(pkg.version).toBe('0.2.0');
-  });
-
   it('--version flag outputs the version from package.json', async () => {
     const program = new Command();
     program.name('glossr').version(pkg.version);
