@@ -6,7 +6,7 @@ import { ETagCache } from '../cache/etag-cache';
 import { writeOutput, validateOutputPath } from '../utils/fs';
 
 function resolveUrl(slug: string, baseUrl: string): string {
-  return `${baseUrl}/cdn/${slug}`;
+  return `${baseUrl}/${slug}`;
 }
 
 export function registerPullCommand(program: Command): void {
@@ -20,8 +20,8 @@ export function registerPullCommand(program: Command): void {
     .option('--out <path>', 'Output file path, required in inline mode (relative to cwd)')
     .option(
       '--base-url <url>',
-      'API base URL for slug resolution (inline mode; ignored when --url is set)',
-      'https://api.glossr.tech/api/v1'
+      'CDN base URL for slug resolution (inline mode; ignored when --url is set)',
+      'https://cdn.glossr.tech'
     )
     .option('--dry-run', 'Validate and preview without writing files or saving the ETag cache')
     .option('--no-cache', 'Always fetch fresh — omit If-None-Match (ETag still saved after a 200)')
@@ -32,7 +32,7 @@ Examples:
   glossr pull                                             # all entries in glossr.config.json
   glossr pull -c ./config/glossr.config.json             # custom config path
   glossr pull --slug acme/web-en --key $KEY --out en.json # inline, by slug
-  glossr pull --url https://api.glossr.tech/api/v1/cdn/acme/web-en --key $KEY --out en.json
+  glossr pull --url https://cdn.glossr.tech/acme/web-en --key $KEY --out en.json
   glossr pull --dry-run                                   # preview, no writes
   glossr pull --no-cache                                  # force fresh fetch
 `

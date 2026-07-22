@@ -17,6 +17,6 @@ export const GlossrConfigSchema = z.object({
     .string()
     .url()
     .optional()
-    .default('https://api.glossr.tech/api/v1'),
+    .default('https://cdn.glossr.tech'),
   pulls: z.array(PullEntrySchema).min(1),
 });

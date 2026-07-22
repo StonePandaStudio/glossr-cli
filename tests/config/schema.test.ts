@@ -130,7 +130,7 @@ describe('GlossrConfigSchema', () => {
       pulls: [{ slug: 'acme/web-en', key: 'key', output: 'en.json' }],
     };
     const result = GlossrConfigSchema.parse(valid);
-    expect(result.baseUrl).toBe('https://api.glossr.tech/api/v1');
+    expect(result.baseUrl).toBe('https://cdn.glossr.tech');
   });
 
   it('rejects config with empty pulls array', () => {
