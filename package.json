@@ -1,6 +1,6 @@
 {
   "name": "@glossr/glossr-cli",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Fetch translation files from Glossr CDN endpoints",
   "bin": { "glossr": "dist/index.js" },
   "main": "dist/index.js",
