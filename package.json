@@ -1,6 +1,6 @@
 {
-  "name": "@punxnotdead/glossr",
-  "version": "0.2.0",
+  "name": "glossr",
+  "version": "0.3.0",
   "description": "Fetch translation files from Glossr CDN endpoints",
   "bin": { "glossr": "dist/index.js" },
   "main": "dist/index.js",
