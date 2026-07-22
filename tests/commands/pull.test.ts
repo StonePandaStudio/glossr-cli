@@ -864,7 +864,7 @@ describe('pull command', () => {
     const { existsSync } = require('fs');
     expect(existsSync(cacheFile)).toBe(true);
     const cacheContent = JSON.parse(readFileSync(cacheFile, 'utf-8'));
-    const resolvedUrl = 'https://api.glossr.tech/api/v1/cdn/acme/web-en';
+    const resolvedUrl = 'https://cdn.glossr.tech/acme/web-en';
     expect(cacheContent[resolvedUrl]).toBe('"etag1"');
   });
 
@@ -1452,7 +1452,7 @@ describe('pull command', () => {
     // Pre-seed cache with existing ETag
     const cacheDir = testDir;
     const cacheContent = {
-      'https://api.glossr.tech/api/v1/cdn/acme/web-en': '"etag-cached"',
+      'https://cdn.glossr.tech/acme/web-en': '"etag-cached"',
     };
     writeFileSync(join(cacheDir, '.glossr-cache'), JSON.stringify(cacheContent), 'utf-8');
 
@@ -1502,7 +1502,7 @@ describe('pull command', () => {
     const { existsSync } = require('fs');
     expect(existsSync(cacheFile)).toBe(true);
     const cacheContent = JSON.parse(readFileSync(cacheFile, 'utf-8'));
-    const resolvedUrl = 'https://api.glossr.tech/api/v1/cdn/acme/web-en';
+    const resolvedUrl = 'https://cdn.glossr.tech/acme/web-en';
     expect(cacheContent[resolvedUrl]).toBe('"new-etag"');
   });
 
@@ -1681,7 +1681,7 @@ describe('pull command', () => {
     const { existsSync } = require('fs');
     expect(existsSync(cacheFile)).toBe(true);
     const cacheContent = JSON.parse(readFileSync(cacheFile, 'utf-8'));
-    const resolvedUrl = 'https://api.glossr.tech/api/v1/cdn/acme/web-en';
+    const resolvedUrl = 'https://cdn.glossr.tech/acme/web-en';
     expect(cacheContent[resolvedUrl]).toBeUndefined();
   });
 
@@ -1800,7 +1800,7 @@ describe('pull command', () => {
 
     // Pre-seed cache with existing ETag
     const cacheContent = {
-      'https://api.glossr.tech/api/v1/cdn/acme/web-en': '"old-etag"',
+      'https://cdn.glossr.tech/acme/web-en': '"old-etag"',
     };
     writeFileSync(join(testDir, '.glossr-cache'), JSON.stringify(cacheContent), 'utf-8');
 
@@ -1825,7 +1825,7 @@ describe('pull command', () => {
     // Cache should not be updated (old ETag remains)
     const cacheFile = join(testDir, '.glossr-cache');
     const updatedCache = JSON.parse(readFileSync(cacheFile, 'utf-8'));
-    const resolvedUrl = 'https://api.glossr.tech/api/v1/cdn/acme/web-en';
+    const resolvedUrl = 'https://cdn.glossr.tech/acme/web-en';
     expect(updatedCache[resolvedUrl]).toBe('"old-etag"');
   });
 
@@ -1952,7 +1952,7 @@ describe('pull command', () => {
 
     // Pre-seed cache with existing ETag
     const cacheContent = {
-      'https://api.glossr.tech/api/v1/cdn/acme/web-en': '"etag-cached"',
+      'https://cdn.glossr.tech/acme/web-en': '"etag-cached"',
     };
     writeFileSync(join(testDir, '.glossr-cache'), JSON.stringify(cacheContent), 'utf-8');
 

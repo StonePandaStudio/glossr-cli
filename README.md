@@ -5,9 +5,9 @@ CLI tool for fetching translations from [Glossr](https://glossr.tech) CDN endpoi
 ## Install
 
 ```bash
-npm install -g @punxnotdead/glossr
+npm install -g @glossr/glossr-cli
 # or use without installing
-npx @punxnotdead/glossr <command>
+npx @glossr/glossr-cli <command>
 ```
 
 ## Quick Start
@@ -40,12 +40,12 @@ Fetch a single translation file using CLI flags — no config file needed. Usefu
 glossr pull --slug acme/web-app-en --key $GLOSSR_API_KEY --out src/assets/i18n/en.json
 
 # Using a full CDN URL
-glossr pull --url https://api.glossr.tech/api/v1/cdn/acme/web-app-en \
+glossr pull --url https://cdn.glossr.tech/acme/web-app-en \
   --key $GLOSSR_API_KEY --out src/assets/i18n/en.json
 
 # Using a custom CDN endpoint (e.g., staging)
 glossr pull --slug acme/web-app-en --key $GLOSSR_API_KEY --out src/assets/i18n/en.json \
-  --base-url https://staging.api.glossr.tech/api/v1
+  --base-url https://staging.cdn.glossr.tech
 ```
 
 ## Key Features
@@ -89,7 +89,7 @@ glossr pull --url <url> --key <key> --out <path>
 - `--url <url>` — Full CDN URL (takes precedence over `--slug` + `--base-url`)
 - `--key <key>` — API key (required in inline mode; supports `$VAR` interpolation)
 - `--out <path>` — Output file path (required in inline mode)
-- `--base-url <url>` — API base URL for slug resolution (default: `https://api.glossr.tech/api/v1`, ignored when `--url` is set)
+- `--base-url <url>` — CDN base URL for slug resolution (default: `https://cdn.glossr.tech`, ignored when `--url` is set)
 
 **Notes:**
 - `--slug` and `--url` are mutually exclusive
@@ -121,7 +121,7 @@ Omits the `If-None-Match` header, so the server always returns a full 200 respon
 ## CI/CD Usage
 
 ```bash
-GLOSSR_API_KEY=your-key npx @punxnotdead/glossr pull --config glossr.config.json
+GLOSSR_API_KEY=your-key npx @glossr/glossr-cli pull --config glossr.config.json
 ```
 
 ## Requirements

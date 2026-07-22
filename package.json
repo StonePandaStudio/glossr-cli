@@ -1,11 +1,13 @@
 {
-  "name": "glossr",
+  "name": "@glossr/glossr-cli",
   "version": "0.3.2",
   "description": "Fetch translation files from Glossr CDN endpoints",
   "bin": { "glossr": "dist/index.js" },
   "main": "dist/index.js",
   "files": ["dist"],
   "engines": { "node": ">=18" },
+  "license": "MIT",
+  "publishConfig": { "access": "restricted" },
   "scripts": {
     "build": "tsup",
     "test": "jest",
